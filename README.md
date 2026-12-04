@@ -1,68 +1,65 @@
 # Webmin 1.890 — Remote Code Execution Lab
 
-\<p align="center">
-&#x20; \<img src="images/webmin-lab.png" alt="Webmin 1.890 Vulnerable Lab" width="850">
-\</p>
+
 
 \<p align="center">   \<strong>Intentionally Vulnerable Webmin Environment\</strong> \</p>
 
-\<p align="center">   \<img src="[https://img.shields.io/badge/Webmin-1.890-red?style=for-the-badge](https://img.shields.io/badge/Webmin-1.890-red?style=for-the-badge)">   \<img src="[https://img.shields.io/badge/CVE-2019--15231-critical?style=for-the-badge](https://img.shields.io/badge/CVE-2019--15231-critical?style=for-the-badge)">   \<img src="[https://img.shields.io/badge/Vulnerability-RCE-darkred?style=for-the-badge](https://img.shields.io/badge/Vulnerability-RCE-darkred?style=for-the-badge)">   \<img src="[https://img.shields.io/badge/Docker-Lab-blue?style=for-the-badge&logo=docker](https://img.shields.io/badge/Docker-Lab-blue?style=for-the-badge\&logo=docker)"> \</p>
+\<p align="center">   ![Webmin]\([https://img.shields.io/badge/Webmin-1.890-red?style=for-the-badge](https://img.shields.io/badge/Webmin-1.890-red?style=for-the-badge))   ![CVE]\([https://img.shields.io/badge/CVE-2019--15231-critical?style=for-the-badge](https://img.shields.io/badge/CVE-2019--15231-critical?style=for-the-badge))   ![RCE]\([https://img.shields.io/badge/Vulnerability-RCE-darkred?style=for-the-badge](https://img.shields.io/badge/Vulnerability-RCE-darkred?style=for-the-badge))   ![Docker]\([https://img.shields.io/badge/Docker-Lab-blue?style=for-the-badge&logo=docker](https://img.shields.io/badge/Docker-Lab-blue?style=for-the-badge\&logo=docker)) \</p>
 
-\<p align="center">   \<strong>Cybersecurity Research | Linux | Docker | Web Exploitation\</strong> \</p>
+\<p align="center">   Cybersecurity Research | Linux | Docker | Web Exploitation \</p>
 
 ---
 
 ## Overview
 
-This repository provides a deliberately vulnerable environment running **Webmin 1.890**.
+A Docker-based vulnerable environment running **Webmin 1.890**, created for cybersecurity research, penetration testing practice, and vulnerability analysis.
 
-The lab is designed for cybersecurity researchers and penetration testers who want to understand and reproduce the historical Webmin backdoor that allowed unauthenticated remote command execution.
+This version contains a historical backdoor in its password-changing functionality that allows unauthenticated remote command execution.
 
-Webmin 1.890 was distributed with a malicious modification to its password-changing functionality. The backdoor allowed remote attackers to execute operating system commands with root privileges.
+The lab provides an isolated environment for studying the vulnerability without installing the vulnerable software directly on your host machine.
 
-The environment is containerized with Docker to make deployment, testing, and cleanup straightforward.
-
-> **Warning:** This image is intentionally vulnerable and uses default lab credentials. Run it only in an isolated environment. Do not expose it to public networks or production systems.
+> [!WARNING]
+> This environment is intentionally vulnerable. It uses default credentials and can allow root-level command execution. Run it locally or in an isolated lab only. Never expose it to the public Internet.
 
 ## Vulnerability Information
 
-| Attribute         | Details                              |
-| ----------------- | ------------------------------------ |
+| Property          | Value                                |
+| :---------------- | :----------------------------------- |
 | Software          | Webmin                               |
 | Version           | 1.890                                |
 | CVE               | CVE-2019-15231                       |
-| Vulnerability     | Backdoor / Remote Command Execution  |
+| Vulnerability     | Backdoor / Remote Code Execution     |
 | Authentication    | Not required for the vulnerable path |
-| Impact            | Arbitrary command execution          |
+| Impact            | Arbitrary OS command execution       |
 | Execution Context | Root                                 |
-| Affected Endpoint | `/password_change.cgi`               |
+| Endpoint          | `/password_change.cgi`               |
 | Default Port      | `10000`                              |
 
 ## Technical Details
 
 ### Root Cause
 
-The issue was caused by a malicious modification to the Webmin source code distributed in the official 1.890 release.
+The vulnerability originated from a malicious modification to the Webmin source code distributed in the 1.890 release.
 
-According to Webmin's security advisory, the development build server was compromised, and the modified `password_change.cgi` script was included in the released package.
-
-The malicious code introduced a command-execution backdoor into the password-changing functionality.
+According to Webmin's security advisory, its development build server was compromised, resulting in a modified `password_change.cgi` script being included in the distributed package.
 
 ### Vulnerable Parameter
 
 The affected endpoint is:
 
-`/password_change.cgi`
+```text
+/password_change.cgi
+```
 
 The backdoor processes the `expired` parameter and passes its value to a shell command through Perl's command-execution mechanism.
 
-The vulnerable behavior can be represented conceptually as:
+The vulnerable behavior can be represented as:
 
 ```perl
 qx/$in{'expired'}/
 ```
 
-Because the parameter is evaluated as a shell command, an attacker can supply an operating system command as its value.
+This causes the supplied parameter value to be interpreted as a shell command.
 
 For example:
 
@@ -70,23 +67,21 @@ For example:
 expired=id
 ```
 
-The command `id` is executed by the Webmin process.
+The `id` command is executed by the Webmin process.
 
-Since Webmin normally runs with root privileges, successful exploitation can result in root-level command execution.
+Because Webmin normally runs with root privileges, successful exploitation can result in root-level command execution.
 
-### Why Webmin 1.890?
+### Affected Versions
 
-Webmin's official advisory explains the affected releases:
+- **Webmin 1.890:** Vulnerable by default.
+- **Webmin 1.900–1.920:** Related backdoor, with exploitation dependent on the expired-password functionality being enabled.
+- **Webmin 1.930:** The backdoor was removed.
 
-- **1.890:** Vulnerable in a default installation.
-- **1.900–1.920:** Contained a related backdoor, but exploitation depended on the expired-password functionality being enabled.
-- **1.930:** Released with the backdoor removed.
-
-This incident is also an example of a software supply-chain compromise: malicious code was introduced into a software release through a compromised build environment.
+This incident is an example of a software supply-chain compromise.
 
 ## Proof of Concept
 
-The following is a simplified HTTP request demonstrating the vulnerable parameter.
+A minimal HTTP request demonstrating the vulnerable parameter:
 
 ```http
 POST /password_change.cgi HTTP/1.1
@@ -101,19 +96,17 @@ expired=id
 
 ### Expected Result
 
-On the vulnerable Webmin 1.890 installation, the backdoor processes the `expired` value as a shell command.
+On the vulnerable installation, the backdoor processes the `expired` parameter as a shell command.
 
-The command:
+The following command can be used as a basic execution test:
 
 ```bash
 id
 ```
 
-can be used as a harmless proof of execution to identify the account running the command.
+It identifies the account under which the command executes.
 
-**Note:** The request above is a minimal PoC. A real captured browser request may contain additional headers, cookies, or session information that are not necessary to illustrate the vulnerable parameter.
-
-Never publish real session cookies or authentication tokens.
+> **Note:** This is a simplified request for illustrating the vulnerable parameter. Captured browser requests may include additional headers or cookies. Never publish real session identifiers or authentication tokens.
 
 ## Installation & Setup
 
@@ -129,13 +122,11 @@ Never publish real session cookies or authentication tokens.
 git clone https://github.com/the0x-pwn/webmin-v1.890.git
 ```
 
-Move into the project directory:
-
 ```bash
 cd webmin-v1.890
 ```
 
-Project structure:
+### Project Structure
 
 ```text
 webmin-v1.890/
@@ -143,26 +134,30 @@ webmin-v1.890/
 └── README.md
 ```
 
-### 2. Build the Docker Image
+### 2. Build the Image
 
 ```bash
 docker build -t webmin-1.890 -f Dockerfile .
 ```
 
-The Dockerfile:
+The Dockerfile performs the following tasks:
 
-- Uses Ubuntu 20.04 as its base image.
-- Installs the required system dependencies.
-- Downloads the original `webmin_1.890_all.deb` package.
+- Uses Ubuntu 20.04 as the base image.
+- Installs the required dependencies.
+- Downloads `webmin_1.890_all.deb`.
 - Installs Webmin 1.890.
 - Configures the lab root password.
-- Starts the Webmin service.
+- Defines the Webmin startup command.
 
-The downloaded package is temporarily stored as `/tmp/webmin.deb` during the image build.
+The downloaded package is temporarily stored at:
 
-### 3. Run the Container
+```text
+/tmp/webmin.deb
+```
 
-For local-only access, bind the service to localhost:
+### 3. Start the Container
+
+The following command binds Webmin to localhost only:
 
 ```bash
 docker run -d \
@@ -179,7 +174,7 @@ Check the running container:
 docker ps
 ```
 
-View its logs:
+View container logs:
 
 ```bash
 docker logs webmin
@@ -187,25 +182,23 @@ docker logs webmin
 
 ### 5. Access Webmin
 
-Open:
+Open the following address:
 
 ```text
 https://127.0.0.1:10000
 ```
 
-Default lab credentials:
+**Default Credentials**
 
-| Username | Password |
-| -------- | -------- |
-| root     | labpass  |
+| Username | Password  |
+| :------- | :-------- |
+| `root`   | `labpass` |
 
-Your browser may show a certificate warning because the lab uses a local HTTPS service.
+Your browser may display a certificate warning because the lab uses a local HTTPS service.
 
 ## Managing Credentials
 
 ### Change the Root Password
-
-Run:
 
 ```bash
 docker exec -it webmin \
@@ -225,53 +218,22 @@ docker exec -it webmin \
 
 This changes the Webmin password for the `root` account.
 
-### About Changing the Username
-
-The `changepass.pl` utility changes passwords; it does not rename accounts.
-
-To create another Webmin administrator, use Webmin's user and access-control configuration.
+**Username:** The `changepass.pl` utility changes passwords, not usernames. Additional Webmin users can be configured through Webmin's user and access-control settings.
 
 ## Docker Management
 
-Stop the container:
-
-```bash
-docker stop webmin
-```
-
-Start it again:
-
-```bash
-docker start webmin
-```
-
-Restart it:
-
-```bash
-docker restart webmin
-```
-
-View logs:
-
-```bash
-docker logs -f webmin
-```
-
-Remove the container:
-
-```bash
-docker rm -f webmin
-```
-
-Remove the image:
-
-```bash
-docker rmi webmin-1.890
-```
+| Action           | Command                   |
+| :--------------- | :------------------------ |
+| Stop             | `docker stop webmin`      |
+| Start            | `docker start webmin`     |
+| Restart          | `docker restart webmin`   |
+| View logs        | `docker logs -f webmin`   |
+| Remove container | `docker rm -f webmin`     |
+| Remove image     | `docker rmi webmin-1.890` |
 
 ## Learning Objectives
 
-This lab provides practical experience with:
+This lab helps develop practical knowledge of:
 
 - HTTP request analysis.
 - Parameter manipulation.
@@ -279,29 +241,27 @@ This lab provides practical experience with:
 - OS command execution.
 - Unauthenticated Remote Code Execution.
 - Linux root privileges.
-- Software supply-chain compromise.
-- Vulnerability reproduction using Docker.
+- Software supply-chain attacks.
+- Docker-based vulnerability reproduction.
 - Web security testing with Burp Suite and Caido.
 
 ## Mitigation
 
 For real Webmin installations:
 
-1. Upgrade vulnerable versions to a fixed release.
-2. Install software only from trusted sources.
+1. Upgrade vulnerable installations to a fixed version.
+2. Obtain software from trusted sources.
 3. Restrict access to the Webmin management interface.
 4. Avoid exposing port `10000` directly to the Internet.
-5. Review unexpected requests to `password_change.cgi`.
-6. Investigate suspicious commands executed by Webmin processes.
-
-Webmin's historical advisory recommends upgrading to version 1.930 or later to address this backdoor.
+5. Monitor suspicious requests to `password_change.cgi`.
+6. Investigate unexpected commands executed by Webmin processes.
 
 ## References
 
 - [Official Webmin Security Advisory](https://webmin.com/security/)
 - [Webmin Source Code](https://github.com/webmin/webmin)
-- [Rapid7 — Webmin Backdoor Exploit Documentation](https://github.com/rapid7/metasploit-framework/blob/master/documentation/modules/exploit/linux/http/webmin_backdoor.md)
-- [CVE-2019-15231](https://nvd.nist.gov/vuln/detail/CVE-2019-15231)
+- [Rapid7 — Webmin Backdoor Exploit](https://github.com/rapid7/metasploit-framework/blob/master/documentation/modules/exploit/linux/http/webmin_backdoor.md)
+- [CVE-2019-15231 — NVD](https://nvd.nist.gov/vuln/detail/CVE-2019-15231)
 
 ---
 
