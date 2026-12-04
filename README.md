@@ -1,5 +1,9 @@
 # Webmin 1.890 — Remote Code Execution Lab
 
+<p align="center">
+  <img src="image/webmin.png" alt="Webmin RCE Lab Banner" width="100%">
+</p>
+
 <p align="center"><strong>Intentionally Vulnerable Webmin Environment</strong></p>
 
 <p align="center">
